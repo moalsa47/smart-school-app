@@ -1,4 +1,13 @@
 plugins { id 'com.android.application' }
+
+// رقم الإصدار يزيد تلقائياً مع كل بناء على GitHub حتى تُثبَّت النسخة الجديدة فوق القديمة
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger()
+
+// مفتاح توقيع ثابت من أسرار GitHub (SIGNING_KEYSTORE_BASE64 وغيرها).
+// بدونه يُوقَّع التطبيق بمفتاح تجريبي يتغير مع كل بناء فلا يمكن التحديث دون حذف التطبيق.
+def ksFile = rootProject.file('signing.keystore')
+def hasSigning = ksFile.exists() && System.getenv('SIGNING_STORE_PASSWORD')
+
 android {
     namespace 'sa.badr.smartschool'
     compileSdk 34
@@ -6,9 +15,22 @@ android {
         applicationId "sa.badr.smartschool.offline"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "2.0"
+        versionCode 100 + runNumber
+        versionName "2.0.${runNumber}"
     }
-    buildTypes { release { minifyEnabled false } }
+    signingConfigs {
+        if (hasSigning) {
+            fixed {
+                storeFile ksFile
+                storePassword System.getenv('SIGNING_STORE_PASSWORD')
+                keyAlias System.getenv('SIGNING_KEY_ALIAS') ?: 'smartschool'
+                keyPassword System.getenv('SIGNING_KEY_PASSWORD') ?: System.getenv('SIGNING_STORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug { if (hasSigning) signingConfig signingConfigs.fixed }
+        release { minifyEnabled false }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

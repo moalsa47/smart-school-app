@@ -1,5 +1,8 @@
 name: نشر APK
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -11,7 +14,16 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '8.7' }
+      - name: تجهيز مفتاح التوقيع
+        env:
+          KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > signing.keystore; else echo "::warning::لا يوجد مفتاح توقيع ثابت؛ لن يمكن تحديث التطبيق دون حذفه"; fi
       - run: gradle :app:assembleDebug
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
       - run: cp app/build/outputs/apk/debug/app-debug.apk SmartSchool.apk
       - env:
           GH_TOKEN: ${{ github.token }}
