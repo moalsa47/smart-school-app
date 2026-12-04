@@ -2595,4 +2595,45 @@ boot();
 })();
 </script>
 
+<!-- لمسات الحركة: ضغط الأزرار، موجة اللمس، علامة الصح، ظهور الإشعار -->
+<style id="ui-moments">
+.btn,.tab,.seg button,.chip,#fab{transition:transform .14s cubic-bezier(.3,.7,.4,1.4),box-shadow .2s,background-color .2s,border-color .2s,color .2s;-webkit-tap-highlight-color:transparent}
+.btn:active,.tab:active,.seg button:active,.chip:active,#fab:active{transform:scale(.94)}
+.btn{position:relative;overflow:hidden}
+.um-ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.22;transform:scale(0);animation:um-ripple .55s ease-out forwards}
+@keyframes um-ripple{to{transform:scale(2.6);opacity:0}}
+.btn.um-done::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;background:inherit;color:inherit;font-weight:700;animation:um-done .9s ease forwards}
+html .btn.ghost.um-done::after{background:var(--bg)}
+@keyframes um-done{0%{opacity:0;transform:scale(.6)}20%,75%{opacity:1;transform:scale(1)}100%{opacity:0}}
+input[type=checkbox]{accent-color:var(--accent);transition:transform .15s}
+input[type=checkbox]:checked{animation:um-pop .28s cubic-bezier(.3,.7,.4,1.6)}
+@keyframes um-pop{50%{transform:scale(1.3)}}
+.tab[aria-selected="true"],.tabs .on{animation:um-glow .35s ease}
+@keyframes um-glow{from{transform:scale(.92)}}
+#toast:not([hidden]){animation:um-toast .35s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes um-toast{from{opacity:0;transform:translate(-50%,16px) scale(.96)}}
+input[type=range]{accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.btn,.tab,.seg button,.chip,#fab,input[type=checkbox]{transition:none!important;animation:none!important}.um-ripple,.btn.um-done::after{display:none}#toast:not([hidden]),.tab[aria-selected="true"],.tabs .on{animation:none!important}}
+</style>
+<script>
+(function(){
+  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  document.addEventListener('pointerdown',function(e){
+    if(calm)return;var b=e.target.closest&&e.target.closest('.btn');if(!b)return;
+    var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),i=document.createElement('span');
+    i.className='um-ripple';i.style.width=i.style.height=d+'px';
+    i.style.left=(e.clientX-r.left-d/2)+'px';i.style.top=(e.clientY-r.top-d/2)+'px';
+    b.appendChild(i);setTimeout(function(){i.remove()},600);
+  },{passive:true});
+  /* علامة صح على زر الحفظ/النسخ بعد نجاح العملية */
+  var last=null,at=0;document.addEventListener('click',function(e){last=e.target.closest&&e.target.closest('.btn');at=Date.now()},true);
+  var t=document.getElementById('toast');
+  if(t&&!calm)new MutationObserver(function(){
+    if(t.hidden||!last||Date.now()-at>1500||!document.contains(last))return;
+    var b=last;last=null;b.classList.remove('um-done');void b.offsetWidth;b.classList.add('um-done');
+    setTimeout(function(){b.classList.remove('um-done')},950);
+  }).observe(t,{attributes:true,attributeFilter:['hidden'],childList:true});
+})();
+</script>
+
 </body></html>
