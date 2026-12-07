@@ -30,7 +30,7 @@ jobs:
           except Exception:
               data = b""
           if len(data) < 1000:
-              print("::error::قيمة السر SIGNING_KEYSTORE_BASE64 غير صحيحة؛ انسخها من جديد كاملة")
+              print("::error::قيمة السر SIGNING_KEYSTORE_BASE64 غير صحيحة؛ انسخها من جديد كاملة (الطول %d حرفاً، والمطلوب 5764؛ بداية المفتاح %s)" % (len(s), "موجودة" if i >= 0 else "غير موجودة"))
               raise SystemExit(1)
           open("signing.keystore", "wb").write(data)
           print("تم تجهيز مفتاح التوقيع (%d بايت، بصمة %s)" % (len(data), hashlib.sha256(data).hexdigest()[:12]))
