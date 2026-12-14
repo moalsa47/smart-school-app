@@ -14,16 +14,22 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '9.9.3' }
-      - name: تجهيز مفتاح التوقيع
+      - name: فحص كلمة مرور مفتاح التوقيع
         env:
-          KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          P: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > signing.keystore; else echo "::warning::لا يوجد مفتاح توقيع ثابت؛ لن يمكن تحديث التطبيق دون حذفه"; fi
+          P="$(printf '%s' "$P" | tr -d '[:space:]')"
+          if [ -z "$P" ]; then echo "::warning::السر SIGNING_STORE_PASSWORD غير موجود؛ لن يمكن تحديث التطبيق دون حذفه"; exit 0; fi
+          if keytool -list -keystore signing/smartschool.p12 -storetype PKCS12 -storepass "$P" >/dev/null 2>&1; then
+            echo "كلمة مرور مفتاح التوقيع صحيحة"
+            echo "SIGNING_OK=1" >> "$GITHUB_ENV"
+          else
+            hint=""; [ "$P" = "smartschool" ] && hint="؛ القيمة الموجودة هي smartschool وهي قيمة سر آخر"
+            echo "::warning::كلمة المرور في السر SIGNING_STORE_PASSWORD غير صحيحة (طولها ${#P} حرفاً، والمطلوب 24)${hint}؛ سيُوقَّع هذا البناء بمفتاح مؤقت"
+          fi
       - run: gradle :app:assembleDebug
         env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ env.SIGNING_OK == '1' && secrets.SIGNING_STORE_PASSWORD || '' }}
       - run: cp app/build/outputs/apk/debug/app-debug.apk SmartSchool.apk
       - env:
           GH_TOKEN: ${{ github.token }}
