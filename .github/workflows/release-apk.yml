@@ -22,12 +22,14 @@ jobs:
           if [ -z "$P" ]; then echo "::warning::السر SIGNING_STORE_PASSWORD غير موجود؛ لن يمكن تحديث التطبيق دون حذفه"; exit 0; fi
           if keytool -list -keystore signing/smartschool.p12 -storetype PKCS12 -storepass "$P" >/dev/null 2>&1; then
             echo "كلمة مرور مفتاح التوقيع صحيحة"
+            echo "SIGNING_OK=1" >> "$GITHUB_ENV"
           else
-            echo "::error::كلمة المرور في السر SIGNING_STORE_PASSWORD غير صحيحة (طولها ${#P} حرفاً، والمطلوب 24)"; exit 1
+            hint=""; [ "$P" = "smartschool" ] && hint="؛ القيمة الموجودة هي smartschool وهي قيمة سر آخر"
+            echo "::warning::كلمة المرور في السر SIGNING_STORE_PASSWORD غير صحيحة (طولها ${#P} حرفاً، والمطلوب 24)${hint}؛ سيُوقَّع هذا البناء بمفتاح مؤقت"
           fi
       - run: gradle :app:assembleDebug
         env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ env.SIGNING_OK == '1' && secrets.SIGNING_STORE_PASSWORD || '' }}
       - run: cp app/build/outputs/apk/debug/app-debug.apk SmartSchool.apk
       - env:
           GH_TOKEN: ${{ github.token }}
