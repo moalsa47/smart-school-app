@@ -3,10 +3,11 @@ plugins { id 'com.android.application' }
 // رقم الإصدار يزيد تلقائياً مع كل بناء على GitHub حتى تُثبَّت النسخة الجديدة فوق القديمة
 def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger()
 
-// مفتاح توقيع ثابت من أسرار GitHub (SIGNING_KEYSTORE_BASE64 وغيرها).
-// بدونه يُوقَّع التطبيق بمفتاح تجريبي يتغير مع كل بناء فلا يمكن التحديث دون حذف التطبيق.
-def ksFile = rootProject.file('signing.keystore')
-def hasSigning = ksFile.exists() && System.getenv('SIGNING_STORE_PASSWORD')
+// مفتاح توقيع ثابت محفوظ في المستودع مشفّراً (signing/smartschool.p12)، وكلمة مروره في سر GitHub
+// SIGNING_STORE_PASSWORD. بدونها يُوقَّع التطبيق بمفتاح تجريبي يتغير مع كل بناء فلا يمكن التحديث دون حذف التطبيق.
+def ksFile = rootProject.file('signing/smartschool.p12')
+def ksPassword = (System.getenv('SIGNING_STORE_PASSWORD') ?: '').trim()
+def hasSigning = ksFile.exists() && ksPassword
 
 android {
     namespace 'sa.badr.smartschool'
@@ -22,9 +23,9 @@ android {
         if (hasSigning) {
             fixed {
                 storeFile ksFile
-                storePassword System.getenv('SIGNING_STORE_PASSWORD')
-                keyAlias System.getenv('SIGNING_KEY_ALIAS') ?: 'smartschool'
-                keyPassword System.getenv('SIGNING_KEY_PASSWORD') ?: System.getenv('SIGNING_STORE_PASSWORD')
+                storePassword ksPassword
+                keyAlias 'smartschool'
+                keyPassword ksPassword
             }
         }
     }
